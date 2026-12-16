@@ -57,7 +57,7 @@
   <header>
     <div class="jp">しんかい まこと</div>
     <h1>신카이 마코토 재난 3부작 감상 전 활동지</h1>
-    <p>영상을 보며 질문에 답해 봅시다. 정답이 정해지지 않은 질문은 내 생각을 솔직하게 쓰면 돼요.</p>
+    <p>영상을 보며 질문에 답해 봅시다. 정답이 정해지지 않은 질문은 내 생각을 쓰면 돼요.</p>
   </header>
 
   <div class="card">
@@ -97,9 +97,9 @@
     <h2><span class="num">3</span>세 영화의 여주인공 이름</h2>
     <p class="hint">여주인공의 이름을 히라가나에서 골라 봅시다.</p>
     <div class="grid3">
-      <div><div class="film">너의 이름은</div><div class="romaji">mitsuha</div><select id="n1"></select></div>
-      <div><div class="film">날씨의 아이</div><div class="romaji">hina</div><select id="n2"></select></div>
-      <div><div class="film">스즈메의 문단속</div><div class="romaji">suzume</div><select id="n3"></select></div>
+      <div><div class="film">君の名は。</div><div class="romaji">mitsuha</div><select id="n1"></select></div>
+      <div><div class="film">天気の子</div><div class="romaji">hina</div><select id="n2"></select></div>
+      <div><div class="film">すずめの戸締まり</div><div class="romaji">suzume</div><select id="n3"></select></div>
     </div>
     <div class="actions" style="margin-top:12px">
       <button class="secondary" id="sendBtn" type="button">3번 답 보내기</button>
@@ -111,30 +111,30 @@
     <h2><span class="num">4</span>작품별 재난 유형과 핵심 키워드</h2>
     <p class="hint">각 영화에는 어떤 재난이 나오나요? 떠오르는 단어도 써 봅시다.</p>
     <div class="film-block">
-      <div class="film">너의 이름은</div>
+      <div class="film">君の名は。</div>
       <label for="d1">재난 유형</label><input type="text" id="d1" autocomplete="off">
       <label for="k1">핵심 키워드</label><input type="text" id="k1" autocomplete="off">
     </div>
     <div class="film-block">
-      <div class="film">날씨의 아이</div>
+      <div class="film">天気の子</div>
       <label for="d2">재난 유형</label><input type="text" id="d2" autocomplete="off">
       <label for="k2">핵심 키워드</label><input type="text" id="k2" autocomplete="off">
     </div>
     <div class="film-block">
-      <div class="film">스즈메의 문단속</div>
+      <div class="film">すずめの戸締まり</div>
       <label for="d3">재난 유형</label><input type="text" id="d3" autocomplete="off">
       <label for="k3">핵심 키워드</label><input type="text" id="k3" autocomplete="off">
     </div>
   </div>
 
   <div class="card">
-    <h2><span class="num">5</span>「너의 이름은」</h2>
+    <h2><span class="num">5</span>「君の名は。」</h2>
     <p class="hint">재난이 일어나기 전에 주인공들은 무엇을 하려 했나요?</p>
-    <textarea id="q5" aria-label="너의 이름은 주인공들이 하려 한 일"></textarea>
+    <textarea id="q5" aria-label="주인공들이 하려 한 일"></textarea>
   </div>
 
   <div class="card">
-    <h2><span class="num">6</span>「스즈메의 문단속」</h2>
+    <h2><span class="num">6</span>「すずめの戸締まり」</h2>
     <p class="hint">스즈메가 문을 닫는 이유는 무엇일까요?</p>
     <textarea id="q6" aria-label="스즈메가 문을 닫는 이유"></textarea>
   </div>
@@ -151,10 +151,6 @@
       </tbody>
     </table>
     <div class="warn" id="rankWarn"></div>
-    <div class="actions" style="margin-top:12px">
-      <button class="secondary" id="sendRankBtn" type="button">7번 답 보내기</button>
-    </div>
-    <div class="warn" id="sendRankWarn"></div>
   </div>
 
   <div class="card">
@@ -178,6 +174,12 @@
   const ENDPOINT = '';
   const ids = ['cls','sname','q1','t1','t2','t3','n1','n2','n3','d1','k1','d2','k2','d3','k3','q5','q6','r1','r2','r3'];
   const $ = id => document.getElementById(id);
+  function armed(btn, askText){
+    if(btn.dataset.armed === '1'){ clearTimeout(btn._t); btn.dataset.armed = ''; btn.textContent = btn.dataset.orig; return true; }
+    btn.dataset.orig = btn.textContent; btn.dataset.armed = '1'; btn.textContent = askText;
+    btn._t = setTimeout(()=>{ btn.dataset.armed = ''; btn.textContent = btn.dataset.orig; }, 5000);
+    return false;
+  }
 
   const names = ['すずめ','みつは','ひな'];
   ['n1','n2','n3'].forEach(id=>{
@@ -200,7 +202,6 @@
   load();
   document.addEventListener('input', save);
   document.addEventListener('change', save);
-
   const v = id => $(id).value.trim();
   function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
   function rankText(){
@@ -208,43 +209,26 @@
     return [1,2,3].map(n=>({n, r:+$('r'+n).value})).sort((a,b)=>a.r-b.r).map(o=>o.r+'위 '+labels[o.n]).join('  →  ');
   }
 
-  // 3번·7번 답을 선생님 구글 시트로 보내는 공통 함수
-  async function sendAnswer(btnId, warnId, label, check, payload){
-    const w = $(warnId); w.style.color = ''; w.textContent = '';
+  $('sendBtn').addEventListener('click', async ()=>{
+    const w = $('sendWarn'); w.style.color = ''; w.textContent = '';
     if(!v('cls') || !v('sname')){ w.textContent = '맨 위의 학급과 이름을 먼저 써 주세요.'; return; }
-    const problem = check();
-    if(problem){ w.textContent = problem; return; }
+    if(!v('n1') || !v('n2') || !v('n3')){ w.textContent = '세 영화의 이름을 모두 골라 주세요.'; return; }
     if(!ENDPOINT){ w.textContent = '아직 선생님이 집계를 연결하지 않았어요. 답은 활동지에 그대로 남아 있어요.'; return; }
-    const btn = $(btnId); btn.disabled = true; btn.textContent = '보내는 중...';
+    const btn = $('sendBtn'); btn.disabled = true; btn.textContent = '보내는 중...';
     try{
       await fetch(ENDPOINT, {
         method:'POST', mode:'no-cors',
         headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body: JSON.stringify(Object.assign({cls:v('cls'), name:v('sname')}, payload()))
+        body: JSON.stringify({cls:v('cls'), name:v('sname'), n1:v('n1'), n2:v('n2'), n3:v('n3')})
       });
       w.style.color = '#1a7f37';
       w.textContent = '보냈어요! 답을 바꾸면 다시 눌러도 돼요.';
     }catch(e){
       w.textContent = '보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
     }finally{
-      btn.disabled = false; btn.textContent = label;
+      btn.disabled = false; btn.textContent = '3번 답 보내기';
     }
-  }
-
-  $('sendBtn').addEventListener('click', ()=> sendAnswer('sendBtn', 'sendWarn', '3번 답 보내기',
-    ()=> (!v('n1') || !v('n2') || !v('n3')) ? '세 영화의 이름을 모두 골라 주세요.' : '',
-    ()=> ({type:'q3', n1:v('n1'), n2:v('n2'), n3:v('n3')})
-  ));
-
-  $('sendRankBtn').addEventListener('click', ()=> sendAnswer('sendRankBtn', 'sendRankWarn', '7번 답 보내기',
-    ()=>{
-      const ranks = ['r1','r2','r3'].map(v);
-      if(ranks.some(x=>!x)) return '세 항목의 순위를 모두 골라 주세요.';
-      if(new Set(ranks).size !== 3) return '같은 순위를 두 번 고를 수 없어요. 1위, 2위, 3위를 하나씩 골라 주세요.';
-      return '';
-    },
-    ()=> ({type:'q7', r1:v('r1'), r2:v('r2'), r3:v('r3')})
-  ));
+  });
 
   $('saveBtn').addEventListener('click', async ()=>{
     const warn = $('saveWarn'); warn.textContent = ''; warn.style.color = ''; $('rankWarn').textContent = '';
@@ -298,10 +282,10 @@
   });
 
   $('resetBtn').addEventListener('click', ()=>{
-    if(!confirm('쓴 내용이 모두 지워져요. 처음부터 다시 쓸까요?')) return;
+    if(!armed($('resetBtn'), '쓴 내용이 모두 지워져요. 한 번 더 누르세요')) return;
     try{ localStorage.removeItem(KEY); }catch(e){}
     ids.forEach(id=> $(id).value = '');
-    $('saveWarn').textContent = ''; $('rankWarn').textContent = '';
+    $('saveWarn').textContent = ''; $('rankWarn').textContent = ''; $('sendWarn').textContent = '';
   });
 })();
 </script>
